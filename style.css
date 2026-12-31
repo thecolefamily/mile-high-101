@@ -63,3 +63,9 @@ a:focus-visible{outline:3px solid #1B6FA8;outline-offset:3px;border-radius:2px}
 .opened{font-weight:700;white-space:nowrap}
 .opened[hidden]{display:none}
 .more{display:block;margin-top:12px}
+.popup{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:8px;padding:24px 20px 20px;background:var(--mist);color:var(--spruce);box-shadow:0 0 0 5px var(--board)}
+.popup::backdrop{background:rgba(20,48,44,.72)}
+.popup img{display:block;border-radius:14px;margin-bottom:14px}
+.popup p{margin:8px 0 18px}
+.popup ol{margin:0 0 18px;padding-left:24px}
+.popup li{padding:5px 0}

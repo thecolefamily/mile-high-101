@@ -1,6 +1,6 @@
 /* Mile High 101. Progress lives in this browser under KEY.
    Updates must never rename KEY or a question id, or saved progress would be lost. */
-const VERSION = '2.1', KEY = 'mile-high-101-save', app = document.getElementById('app');
+const VERSION = '2.2', KEY = 'mile-high-101-save', app = document.getElementById('app');
 const ALL = TOPICS.flatMap(t => t.qs.map((q, i) => ({ ...q, topic: t, i })));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
 
@@ -53,6 +53,42 @@ function opened(e) {
 }
 app.addEventListener('click', opened); app.addEventListener('auxclick', opened);
 
+/* ---------- add to home screen ---------- */
+/* Android browsers hand over a real install prompt; iPhones (and some Android browsers) need a few taps, so those get steps. */
+const INSTALLED = KEY + '-installed', CLOSED = KEY + '-popup-closed';
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isPhone = isApple || /Android/.test(navigator.userAgent);
+const inApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const flag = (box, key, val) => { try { const b = window[box]; if (val === undefined) return b.getItem(key); val ? b.setItem(key, '1') : b.removeItem(key); } catch (e) { return null; } };
+const canInstall = () => !inApp() && !flag('localStorage', INSTALLED) && (isPhone || !!installPrompt);
+let installPrompt = null, popup = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; flag('localStorage', INSTALLED, false); if (popup?.open) fillPopup(); });
+addEventListener('appinstalled', () => { installPrompt = null; flag('localStorage', INSTALLED, true); popup?.close(); if (!round && app.querySelector('.where')) home(); });
+
+function fillPopup(steps = !installPrompt) {
+  const how = isApple
+    ? '<li>Tap the Share button, the square with an arrow pointing up.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li>'
+    : '<li>Tap the menu, the three dots in the corner.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>. If it isn’t there, tap <b>Open in Chrome</b> first.</li><li>Tap <b>Install</b> or <b>Add</b>.</li>';
+  popup.innerHTML = `<img src="icon-192.png" alt="" width="76" height="76"><h2 id="pop">Add Mile High 101 to your home screen</h2>
+  <p>It opens from its own icon like any other app, and the quizzes work without a signal.</p>
+  ${steps ? `<ol>${how}</ol><button class="btn main" data-pop="close">Got it</button>` : '<button class="btn main" data-pop="add">Add to home screen</button><button class="btn" data-pop="close">Not now</button>'}`;
+}
+function showPopup() {
+  if (!popup) {
+    popup = document.createElement('dialog'); popup.className = 'popup'; popup.setAttribute('aria-labelledby', 'pop'); document.body.append(popup);
+    popup.onclose = () => flag('sessionStorage', CLOSED, true); // stays closed for this visit; a new scan shows it again
+    popup.onclick = async e => {
+      const what = e.target === popup ? 'close' : e.target.closest('[data-pop]')?.dataset.pop;
+      if (what === 'close') popup.close();
+      if (what === 'add') {
+        const p = installPrompt; installPrompt = null;
+        try { await p.prompt(); await p.userChoice; popup.close(); } catch (_) { fillPopup(true); }
+      }
+    };
+  }
+  fillPopup(); if (!popup.open) popup.showModal();
+}
+
 /* ---------- screens ---------- */
 let round = null;
 function show(html, actions = {}) {
@@ -74,13 +110,14 @@ function home(note = '') {
   <button class="btn" data-do="reading">Browse the reading list</button>
   ${GROUPS.map(g => `<h2 class="section">${g.name}</h2>${g.ids.map(id => TOPICS.find(t => t.id === id)).map(t => { const k = litCount(t.qs); return `<button class="board" data-do="topic" data-arg="${t.id}"><span class="row"><span>${t.name}</span><span>${k} of ${t.qs.length}</span></span><span class="bar" aria-hidden="true"><i style="width:${100 * k / t.qs.length}%"></i></span></button>`; }).join('')}`).join('')}
   ${n ? `<h2 class="section">Places you’ve passed</h2><ul class="facts">${passed(n).reverse().map(x => `<li><strong>${x.name}, ${num(x.ft)} feet</strong>${x.f}</li>`).join('')}</ul>` : ''}
+  ${canInstall() ? '<h2 class="section">Get the app</h2><button class="btn" data-do="install">Add to home screen</button>' : ''}
   <details${note ? ' open' : ''}><summary>Back up your progress</summary><p>Progress is saved in this browser. Save a backup file if you want to move it to another device.</p>
   <button class="btn" data-do="backup">Save a backup</button><button class="btn" data-do="restore">Restore a backup</button>
   <input type="file" id="file" accept=".json,application/json" hidden><p class="note" role="status">${note}</p><p>Version ${VERSION}</p></details>
   ${storageOK ? '' : '<p class="note">This browser is blocking storage, so progress won’t be saved. Private browsing is the usual cause.</p>'}`, {
     daily: () => open(() => start(dailyPick(), 'daily')),
     missed: () => open(() => start(shuffle(pick(missed(), 10)), 'missed')),
-    topic: id => open(() => topic(id)), reading: () => open(reading),
+    topic: id => open(() => topic(id)), reading: () => open(reading), install: showPopup,
     backup, restore: () => document.getElementById('file').click()
   });
   document.getElementById('file').onchange = e => e.target.files[0] && restore(e.target.files[0]);
@@ -173,4 +210,5 @@ async function restore(file) { // merges, so restoring never removes progress
 
 if (history.state?.inner) history.replaceState(null, '');
 home();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (isPhone && canInstall() && !flag('sessionStorage', CLOSED)) showPopup();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
