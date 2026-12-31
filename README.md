@@ -7,3 +7,7 @@ To add or change questions, edit `questions.js`. The correct answer always goes 
 When publishing a change, raise the `?v=` number in `index.html` so browsers load the new files together.
 
 The articles are in `reading.js`. To add one, copy a line and change the title, publisher, link and topic. `qs` lists the questions it appears under.
+
+Wildlife, plants and birds are in `nature.js`, and their photo quizzes are in `nature-quiz.js`. Wildlife and plants take two right answers to master. Birds take four, over four levels, and a miss sets a bird back a step.
+
+The photos load from [iNaturalist](https://www.inaturalist.org), where the photographers shared them under Creative Commons licenses or released them for free use. Each photo's credit links to its page, which shows the license. Most don't allow commercial use, so keep this app non-commercial.

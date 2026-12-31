@@ -1,7 +1,7 @@
 /* Lets the app open offline. Always tries the network first, so updates show up right away.
    Only touches its own cache: the other apps on this GitHub account share the same address. */
-const PREFIX = 'mile-high-101-', CACHE = PREFIX + 'v4';
-const FILES = ['./', 'index.html', 'style.css', 'questions.js', 'reading.js', 'mountain.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'national-park-500.woff2', 'national-park-700.woff2', 'national-park-800.woff2'];
+const PREFIX = 'mile-high-101-', CACHE = PREFIX + 'v5';
+const FILES = ['./', 'index.html', 'style.css', 'questions.js', 'reading.js', 'mountain.js', 'nature.js', 'nature-quiz.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'national-park-500.woff2', 'national-park-700.woff2', 'national-park-800.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => {

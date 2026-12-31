@@ -1,10 +1,10 @@
 /* Mile High 101. Progress lives in this browser under KEY.
-   Updates must never rename KEY or a question id, or saved progress would be lost. */
-const VERSION = '2.2', KEY = 'mile-high-101-save', app = document.getElementById('app');
+   Updates must never rename KEY, a question id or a species id, or saved progress would be lost. */
+const VERSION = '2.3', KEY = 'mile-high-101-save';
 const ALL = TOPICS.flatMap(t => t.qs.map((q, i) => ({ ...q, topic: t, i })));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
 
-const clean = o => { o = o && typeof o === 'object' && !Array.isArray(o) ? o : {}; return { ...o, q: o.q && typeof o.q === 'object' ? o.q : {}, read: o.read && typeof o.read === 'object' ? o.read : {}, streak: +o.streak || 0, lastDay: o.lastDay || '', dailyDay: o.dailyDay || '' }; };
+const clean = o => { o = o && typeof o === 'object' && !Array.isArray(o) ? o : {}; return { ...o, q: o.q && typeof o.q === 'object' ? o.q : {}, read: o.read && typeof o.read === 'object' ? o.read : {}, n: o.n && typeof o.n === 'object' ? o.n : {}, birdLevel: Math.min(3, Math.max(0, Math.floor(+o.birdLevel) || 0)), streak: +o.streak || 0, lastDay: o.lastDay || '', dailyDay: o.dailyDay || '' }; };
 let storageOK = true;
 function load() {
   let raw = null;
@@ -70,7 +70,7 @@ function fillPopup(steps = !installPrompt) {
     ? '<li>Tap the Share button, the square with an arrow pointing up.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li>'
     : '<li>Tap the menu, the three dots in the corner.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>. If it isn’t there, tap <b>Open in Chrome</b> first.</li><li>Tap <b>Install</b> or <b>Add</b>.</li>';
   popup.innerHTML = `<img src="icon-192.png" alt="" width="76" height="76"><h2 id="pop">Add Mile High 101 to your home screen</h2>
-  <p>It opens from its own icon like any other app, and the quizzes work without a signal.</p>
+  <p>It opens from its own icon like any other app, and everything but the nature photos works without a signal.</p>
   ${steps ? `<ol>${how}</ol><button class="btn main" data-pop="close">Got it</button>` : '<button class="btn main" data-pop="add">Add to home screen</button><button class="btn" data-pop="close">Not now</button>'}`;
 }
 function showPopup() {
@@ -79,7 +79,7 @@ function showPopup() {
     popup.onclose = () => flag('sessionStorage', CLOSED, true); // stays closed for this visit; a new scan shows it again
     popup.onclick = async e => {
       const what = e.target === popup ? 'close' : e.target.closest('[data-pop]')?.dataset.pop;
-      if (what === 'close') popup.close();
+      if (what === 'close') { flag('sessionStorage', CLOSED, true); popup.close(); }
       if (what === 'add') {
         const p = installPrompt; installPrompt = null;
         try { await p.prompt(); await p.userChoice; popup.close(); } catch (_) { fillPopup(true); }
@@ -98,7 +98,11 @@ function show(html, actions = {}) {
 }
 function open(fn) { if (!history.state?.inner) history.pushState({ inner: true }, ''); fn(); }
 function goHome() { if (history.state?.inner) history.back(); else home(); }
-addEventListener('popstate', () => { round = null; home(); });
+history.scrollRestoration = 'manual';
+addEventListener('popstate', e => {
+  round = null; const s = e.state || {};
+  if (s.species && SPECIES[s.species]) species(s.species); else if (NATURE[s.part]) { part(s.part); scrollTo(0, scrolls[s.part] || 0); } else home();
+});
 
 function home(note = '') {
   const n = litCount(ALL), s = streak(), m = missed().length, done = save.dailyDay === dayStr();
@@ -108,6 +112,7 @@ function home(note = '') {
   <button class="btn main" data-do="daily">${done ? 'Play another 10' : 'Play today’s 10'}</button>
   ${m ? `<button class="btn" data-do="missed">Practice ${plural(m, 'missed question')}</button>` : ''}
   <button class="btn" data-do="reading">Browse the reading list</button>
+  ${natureBoards()}
   ${GROUPS.map(g => `<h2 class="section">${g.name}</h2>${g.ids.map(id => TOPICS.find(t => t.id === id)).map(t => { const k = litCount(t.qs); return `<button class="board" data-do="topic" data-arg="${t.id}"><span class="row"><span>${t.name}</span><span>${k} of ${t.qs.length}</span></span><span class="bar" aria-hidden="true"><i style="width:${100 * k / t.qs.length}%"></i></span></button>`; }).join('')}`).join('')}
   ${n ? `<h2 class="section">Places you’ve passed</h2><ul class="facts">${passed(n).reverse().map(x => `<li><strong>${x.name}, ${num(x.ft)} feet</strong>${x.f}</li>`).join('')}</ul>` : ''}
   ${canInstall() ? '<h2 class="section">Get the app</h2><button class="btn" data-do="install">Add to home screen</button>' : ''}
@@ -117,7 +122,7 @@ function home(note = '') {
   ${storageOK ? '' : '<p class="note">This browser is blocking storage, so progress won’t be saved. Private browsing is the usual cause.</p>'}`, {
     daily: () => open(() => start(dailyPick(), 'daily')),
     missed: () => open(() => start(shuffle(pick(missed(), 10)), 'missed')),
-    topic: id => open(() => topic(id)), reading: () => open(reading), install: showPopup,
+    topic: id => open(() => topic(id)), part: openPart, reading: () => open(reading), install: showPopup,
     backup, restore: () => document.getElementById('file').click()
   });
   document.getElementById('file').onchange = e => e.target.files[0] && restore(e.target.files[0]);
@@ -167,11 +172,15 @@ function answer(choice, btn) {
   next.focus({ preventScroll: true });
 }
 
-function finish() {
-  const { qs, right, fresh, kind, id } = round, today = dayStr();
+function countDay() {
+  const today = dayStr();
   if (save.lastDay !== today) { save.streak = save.lastDay === dayStr(-1) ? save.streak + 1 : 1; save.lastDay = today; }
-  if (kind === 'daily') save.dailyDay = today;
   store();
+}
+function finish() {
+  const { qs, right, fresh, kind, id } = round;
+  if (kind === 'daily') save.dailyDay = dayStr();
+  countDay();
   const n = litCount(ALL), was = n - fresh.size, m = missed().length, reached = passed(n).slice(passed(was).length);
   show(`<h1>${n === ALL.length && fresh.size ? 'You made it to the top!' : `${right} out of ${qs.length}`}</h1>
   <p class="lede">${fresh.size ? `You climbed ${num(height(n) - height(was))} feet and you’re now at ${num(height(n))}.` : `You’re holding steady at ${num(height(n))} feet.`} ${plural(streak(), 'day')} in a row.</p>
@@ -201,6 +210,8 @@ async function restore(file) { // merges, so restoring never removes progress
     const d = JSON.parse(await file.text()); if (d.app !== 'mile-high-101') throw 0;
     const b = clean(d.save);
     for (const id in b.q) { const x = rec(id), y = b.q[id] || {}, newer = (y.seen || 0) > (x.seen || 0) ? y : x; save.q[id] = { ...x, ...y, ...newer, lit: !!(x.lit || y.lit) }; }
+    for (const id in b.n) { const x = nrec(id), y = b.n[id] || {}; save.n[id] = { ...((y.seen || 0) > (x.seen || 0) ? y : x), step: Math.max(x.step || 0, y.step || 0) }; }
+    save.birdLevel = Math.max(save.birdLevel, b.birdLevel);
     for (const id in b.read) if (b.read[id]) save.read[id] = true;
     if (b.lastDay > save.lastDay) { save.lastDay = b.lastDay; save.streak = b.streak; } else if (b.lastDay === save.lastDay) save.streak = Math.max(save.streak, b.streak);
     if (b.dailyDay > save.dailyDay) save.dailyDay = b.dailyDay;

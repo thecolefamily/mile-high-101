@@ -85,7 +85,7 @@ const TOPICS = [
  {id:'m11', q:'Garden of the Gods is a free red rock park in which city?', a:['Colorado Springs','Boulder','Grand Junction','Greeley'], f:'It’s a little over an hour south of Denver, with Pikes Peak rising right behind the rocks.'},
  {id:'m12', q:'When do aspen trees usually turn gold in the mountains?', a:['Late September','Early July','Mid-November','Late December'], f:'Peak color is usually around the last two weeks of September. An aspen grove is often one organism joined at the roots.'}
 ]},
-{ id:'dinos', name:'Wildlife & fossils', qs:[
+{ id:'dinos', name:'Fossils & animal facts', qs:[
  {id:'d1', q:'What is Colorado’s state fossil?', a:['Stegosaurus','Tyrannosaurus rex','Triceratops','Velociraptor'], f:'Stegosaurus became the state fossil in 1982, after fourth graders campaigned for it.'},
  {id:'d2', q:'What can you see in the rock at Dinosaur Ridge, near Morrison?', a:['Real dinosaur footprints','A mammoth frozen in ice','Fossil dinosaur feathers','Ancient cave paintings'], f:'Dinosaur Ridge has hundreds of tracks plus real bones still in the rock, about 30 minutes from Denver.'},
  {id:'d3', q:'What was found deep under the dinosaur museum’s parking lot in 2025?', a:['A dinosaur bone','A gold nugget','A time capsule','A secret tunnel'], f:'While test-drilling at the Denver Museum of Nature & Science, crews hit a bone 763 feet down. It’s about 67.5 million years old, the oldest dinosaur fossil found in the city.'},

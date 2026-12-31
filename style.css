@@ -69,3 +69,35 @@ a:focus-visible{outline:3px solid #1B6FA8;outline-offset:3px;border-radius:2px}
 .popup p{margin:8px 0 18px}
 .popup ol{margin:0 0 18px;padding-left:24px}
 .popup li{padding:5px 0}
+/* nature: photos sit whole, never cropped, on a dark mount */
+.shot{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;background:var(--spruce);color:var(--routed);font-size:15px;text-align:center;overflow:hidden}
+.shot img{display:block;width:100%;height:100%;object-fit:contain}
+.shot.big{aspect-ratio:auto;height:min(76vw,365px,42vh);min-height:200px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px}
+.card{display:flex;flex-direction:column;justify-content:flex-start;border:0;padding:0;background:none;text-align:left}
+.card .name{display:block;margin:7px 0 5px;font-weight:700;line-height:1.2}
+.card:focus-visible{outline:3px solid #1B6FA8;outline-offset:3px}
+.pips{display:flex;gap:4px}
+.pips i{width:20px;height:7px;border-radius:2px;box-shadow:inset 0 0 0 2px var(--soft)}
+.pips i.on{background:var(--gold);box-shadow:inset 0 0 0 2px var(--board)}
+.steps{margin:0;padding-left:24px}
+.steps li{padding:4px 0}
+figure{margin:16px 0 0}
+figcaption,.credit{margin-top:6px;font-size:15px;color:var(--soft)}
+.credit a,figcaption a{font-weight:500;color:var(--soft);padding:3px 0}
+.quiz.photo .q{font-size:24px;margin:14px 0 12px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ans.pic{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:4px;min-height:0;text-align:left}
+.ans.pic .shot{aspect-ratio:1}
+.cap{display:block;padding:7px 6px 5px;line-height:1.2}
+.cap small{display:block;margin-top:2px}
+.type label{display:block;margin-bottom:6px;color:var(--soft)}
+.type input{width:100%;min-height:56px;margin-bottom:10px;padding:10px 14px;border:2px solid var(--spruce);border-radius:6px;background:var(--snow);color:var(--spruce);font:inherit;font-size:19px}
+.type input:focus-visible{outline:3px solid #1B6FA8;outline-offset:2px}
+.quiz .type .btn,.quiz .offline .btn{position:static;margin-top:0}
+.quiz .type .btn+.btn,.quiz .offline .btn+.btn{margin-top:10px}
+.fact p{margin-top:10px}
+.fact .miss{color:var(--flag)}
+.stop+.ends{margin-top:16px}
+.quiz.photo>.btn{box-shadow:inset 0 0 0 2px var(--spruce),0 0 0 12px var(--mist),0 20px 0 12px var(--mist)}
+#after{scroll-margin-bottom:96px}
